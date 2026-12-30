@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-paper="blue">
+<head>
+<meta charset="utf-8">
+<title>Gauntlet Runner - A.T.O.M. Neural Atlas</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="heart">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="ember"></div>
+
+<section id="intro">
+ <button id="heart" type="button" aria-label="Touch the core"></button>
+ <div id="wake"><b>A.T.O.M.</b><p>Touch the core three times to awaken it</p><div id="lamps" aria-hidden="true"><i></i><i></i><i></i></div></div>
+ <div id="plate">
+  <h1><span>AUGMENTED. TERRAIN.</span> <span>OSMOSIS. MECHANISM</span></h1>
+  <p id="loading">LOADING</p>
+  <div id="slot"></div>
+  <div id="pct0">0.0%</div>
+ </div>
+</section>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<section id="boot">
+ <ul id="log"></ul>
+ <div id="say"><p id="line" aria-live="polite"></p><div id="meter"></div></div>
+</section>
+<div id="cap" aria-live="polite"><h2></h2><p></p></div>
+<button id="skip" class="key" type="button">Skip</button>
+
+<main id="menu" inert>
+<header><span id="edition-name">A.T.O.M. Neural Atlas</span><h1 id="name">Gauntlet Runner</h1><div id="flight-status"><i></i><span id="status-label">Standby</span></div></header>
+<section id="stage" tabindex="0" aria-label="3D model of the crawler. Drag, or use the arrow keys, to turn it."><div id="tags"></div></section>
+<div id="cog" tabindex="0" role="slider" aria-label="Open the crawler" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+<div id="turn">Turn to open</div><div id="helptext">Drag to turn, scroll or pinch to zoom, right-drag to move</div>
+<section id="panel" aria-label="Controls">
+ <div id="top">
+  <button id="core" type="button" aria-label="Awaken A.T.O.M." title="Awaken A.T.O.M."></button>
+  <div id="load">A.T.O.M. loading <b id="pct">0.0%</b></div>
+  <button id="again" type="button">Restart</button>
+  <span id="track" role="progressbar" aria-label="Augmented Terrain Osmosis Mechanism, loading" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></span>
+ </div>
+ <div id="read" aria-live="polite"></div>
+ <div id="keys"></div>
+ <div id="crewline"><label for="crew1">Pilot</label><input id="crew1" placeholder="Assign" maxlength="24"><label for="crew2">Lookout</label><input id="crew2" placeholder="Assign" maxlength="24"><span>4 berths, 2.0 t cargo</span></div>
+</section>
+</main>
+
+<div id="corner">
+ <button id="sound" class="key" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+ <button id="full" class="key" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<button id="quick" class="key" type="button">Return to viewer</button><button id="showui" class="key" type="button">Show controls</button><div id="msg" hidden></div>
+
+<script src="three.js"></script>
+<script src="fx.js"></script>
+<script src="heart.js"></script>
+<script src="hall.js"></script>
+<script src="crawler.js"></script>
+<script src="cog.js"></script>
+<script src="title.js"></script>
+<script src="sound.js"></script>
+<script src="edition.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
