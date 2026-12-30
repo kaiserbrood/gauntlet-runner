@@ -68,7 +68,8 @@ canvas{pointer-events:none}
 #lamps i.on{background:radial-gradient(circle at 45% 40%,#fff,#7fd0ff 34%,#1f6fe6 75%) padding-box,var(--brass) border-box;box-shadow:0 0 16px #45aaff}
 body:not([data-mode=heart]) #wake{opacity:0}
 #quick{position:fixed;left:32px;bottom:28px;z-index:7;display:none}
-[data-mode=heart] #quick{display:block}
+.been[data-mode=heart] #quick{display:block}
+.sorry :is(#intro,#corner){display:none}
 
 /* ---------- 2. the film */
 #boot{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
@@ -1149,7 +1150,7 @@ const TITLE = (() => {
 const SOUND = (() => {
   const AC = window.AudioContext || window.webkitAudioContext, OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   const POS = {"beat":[0.3,2.2],"click":[2.62,0.368],"hover":[3.1075,0.14],"back":[3.3675,0.7],"view":[4.1875,1.0],"ratchet":[5.3075,0.12],"hiss":[5.5475,1.416],"shut":[7.0831,3.0],"unlatch":[10.2031,2.2],"engine":[12.5231,2.6],"stop":[15.2431,3.4],"step0":[18.7631,1.9],"step1":[20.7831,1.9],"step2":[22.8031,1.9],"step3":[24.8231,1.9],"lift0":[26.8431,1.0],"lift1":[27.9631,1.0],"lift2":[29.0831,1.0],"paper":[30.2031,3.2],"digital":[33.5231,2.4],"reset":[36.0431,2.6],"zap0":[38.7631,1.316],"zap1":[40.1986,1.322],"zap2":[41.6406,1.4],"room0":[43.1606,2.16],"room1":[45.4401,3.211],"room2":[48.7709,3.065],"room3":[51.9562,1.69],"room4":[53.7659,3.04],"room5":[56.9257,4.196],"pulse1":[61.2419,3.4],"pulse2":[64.7619,4.0],"openup":[68.8819,3.4],"close":[72.4019,1.5],"gearin":[74.0219,3.0],"panel":[77.1419,3.2],"leave":[80.4619,4.2],"arrive":[84.7819,5.6]};
-  const LOOP = { hall: 32, menu: 32 }, BAR = 2.6, ROUND = 16 * BAR, buf = {}, loops = {}; let ctx = null, master, bus = {}, on = true, scene = 'hall', filmAt = 0, film = [], roomS = null, lastHover = 0, march = null, marchAt = -1, marchG = 1, bed = 1;
+  const LOOP = { hall: 32, menu: 32 }, BAR = 2.6, ROUND = 16 * BAR, buf = {}, loops = {}; let ctx = null, master, bus = {}, on = true, scene = 'hall', filmAt = 0, film = [], roomS = null, lastHover = 0, march = null, marchAt = -1, marchG = 1, bed = 1, first = null;
   const now = () => ctx.currentTime, ready = () => ctx && ctx.state === 'running' && on && !document.hidden;
   const ramp = (p, v, d) => { const t = now(); p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(v, t + d); };
   // the files are fetched and unpacked right away, so they are ready at the first press
@@ -1161,6 +1162,8 @@ const SOUND = (() => {
   const source = (b, to, g = 1, pan = 0) => { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = b; v.gain.value = g; s.connect(v); let end = v; if (pan && ctx.createStereoPanner) { end = ctx.createStereoPanner(); end.pan.value = pan; v.connect(end); } end.connect(to); s.v = v; s.onended = () => end.disconnect(); return s; };
   // ---- one sound from the big file
   const play = (k, { gain = 1, rate = 1, pan = 0 } = {}) => {
+    // the very first press also has to wake the sound, and on some phones that takes a moment: what it asked for follows right after
+    if (on && ctx && ctx.state !== 'running' && !/hover|zap|beat/.test(k)) first = { k, o: { gain, rate, pan }, t: performance.now() };
     if (!ready() || !buf.sfx) return null; if (k === 'hover') { const t = performance.now(); if (t - lastHover < 45) return null; lastHover = t; rate *= .94 + Math.random() * .12; } if (k === 'zap') k += Math.random() * 3 | 0;
     const p = POS[k]; if (!p) return null; const s = source(buf.sfx.b, bus.sfx, gain, pan); s.playbackRate.value = rate; s.start(0, p[0] + buf.sfx.skip, p[1]); return s; };
   // ---- background that never ends
@@ -1176,7 +1179,7 @@ const SOUND = (() => {
   const startMarch = () => { if (marchAt < 0 || !buf.march || !ctx || ctx.state !== 'running') return; stopMarch(.03); const f = buf.march, at = f.skip + .25, lag = Math.min(.12, ctx.outputLatency || ctx.baseLatency || 0), t = now(); let p = performance.now() / 1000 - marchAt + lag; if (p > 2 * BAR + ROUND) p = 2 * BAR + (p - 2 * BAR) % ROUND;
     const s = march = source(f.b, bus.film, marchG); s.loop = true; s.loopStart = at + 2 * BAR; s.loopEnd = at + 2 * BAR + ROUND; if (p < .05) s.start(Math.max(t, t - p), at); else { s.v.gain.setValueAtTime(0, t); s.v.gain.linearRampToValueAtTime(marchG, t + .05); s.start(t, at + p); } };
   const volume = d => { if (ctx) ramp(master.gain, on && !document.hidden ? .86 : 0, d); };
-  const awake = () => { volume(.12); if (scene === 'film') { if (!film.length) startFilm(); } else settle(2); if (marchAt >= 0 && !march) startMarch(); };
+  const awake = () => { const f = first; first = null; volume(.12); if (f && performance.now() - f.t < 600) play(f.k, f.o); if (scene === 'film') { if (!film.length) startFilm(); } else settle(2); if (marchAt >= 0 && !march) startMarch(); };
   const unlock = () => { if (!AC || !on || document.hidden) return; if (!ctx) { try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { return; } if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch (e) { /* only on some phones */ }
       master = ctx.createGain(); master.gain.value = 0; const safe = ctx.createDynamicsCompressor(); safe.threshold.value = -2; safe.knee.value = 0; safe.ratio.value = 20; safe.attack.value = .002; safe.release.value = .14; master.connect(safe); safe.connect(ctx.destination); for (const k of ['amb', 'sfx', 'film']) { bus[k] = ctx.createGain(); bus[k].connect(master); }
       ctx.onstatechange = () => { if (ctx.state === 'running') awake(); }; if (ctx.state === 'running') awake(); }
@@ -1318,7 +1321,7 @@ const EDITION = (() => {
 // Direction: 1 the heart (three touches), 2 the film in which the crawler builds itself, 3 the tour, 4 the controls.
 (() => {
   const $ = id => document.getElementById(id), body = document.body, root = document.documentElement;
-  const sorry = e => { console.error(e); $('ember').remove(); $('msg').hidden = false; $('msg').textContent = 'The 3D view could not start in this browser. Try another browser or device.'; };
+  const sorry = e => { console.error(e); $('ember').remove(); body.classList.add('sorry'); $('msg').hidden = false; $('msg').textContent = 'The 3D view could not start in this browser. Try another browser or device.'; };
   try { FX; HEART; HALL; CRAWLER; COG; TITLE; } catch (e) { sorry(e); return; }
   const { T, look, shocks, clamp, lerp, ss } = FX, H = HEART, C = CRAWLER, TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), clock = () => performance.now() / 1000;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -1522,7 +1525,7 @@ const EDITION = (() => {
   const startTour = again => { press('orbit', false); if (again) go(VIEWS[0][1], HOME, 1, VIEWS[0][2], 3); else { stand(); rest(); } mode = 'tour'; body.dataset.mode = 'tour'; $('menu').inert = true; tour = { t0: clock(), i: 0 }; cogTo = 0; slow = 1.5; SOUND.tour(); };
   const tourFrame = dt => { const t = clock() - tour.t0; while (tour && tour.i < TOUR.length && t >= TOUR[tour.i][0]) TOUR[tour.i++][1](); menuFrame(dt); };
   const endTour = () => { // hand over the controls
-    tour = null; mode = 'menu'; body.dataset.mode = 'menu'; $('menu').inert = false; cap(''); drift = 0; dims = 1; slow = 1.5; cogTo = 1; stiff = 3; tgt.copy(HOME); zoom = 1; read('Gauntlet Runner', SPECS); SOUND.panel(); $('turn').classList.add('on'); setTimeout(() => $('turn').classList.remove('on'), 6000);
+    tour = null; mode = 'menu'; body.dataset.mode = 'menu'; body.classList.add('been'); $('menu').inert = false; cap(''); drift = 0; dims = 1; slow = 1.5; cogTo = 1; stiff = 3; tgt.copy(HOME); zoom = 1; read('Gauntlet Runner', SPECS); SOUND.panel(); $('turn').classList.add('on'); setTimeout(() => $('turn').classList.remove('on'), 6000);
   };
   const replay = () => { if (mode !== 'menu') return; if (walk) setWalk(false); shut(false, true); setOpen(0); sel = -1; mark(); setPaper(false, true); startTour(true); };
   const skip = () => { // from any moment straight to the controls
@@ -1633,12 +1636,16 @@ const EDITION = (() => {
     if (jump) jumpFrame(dt); else if (mode === 'heart') heartFrame(dt); else if (mode === 'film') filmFrame(dt); else if (mode === 'tour') tourFrame(dt); else menuFrame(dt);
     if (n++ === 1) body.classList.add('live'); };
   FX.onScale = () => { HALL.rescale(Hh); C.flash.material.uniforms.uPx.value = Hh * FX.scale * .5; };
-  toCrawler(); size(); stand(); rest(); endTour(); shut(false,true); C.tint(C.PAL.blue,1); Object.assign(look,LOOK.blue); SOUND.menu(false); $('turn').classList.remove('on'); let rs = 0; new ResizeObserver(() => { cancelAnimationFrame(rs); rs = requestAnimationFrame(size); }).observe(root); if (document.fonts) document.fonts.ready.then(size);
+  // The page always opens on the heart, and only the three touches lead on to the film, the tour and the controls.
+  toHall(); size(); mark(); let rs = 0; new ResizeObserver(() => { cancelAnimationFrame(rs); rs = requestAnimationFrame(size); }).observe(root); if (document.fonts) document.fonts.ready.then(size);
   HALL.onArc = () => { if (mode === 'heart') SOUND.play('zap', { gain: .22, pan: Math.random() - .5 }); };
-  // warm up the other scenes while the first one is on screen, so nothing stutters later
-  setTimeout(() => { if (mode !== 'menu') return; toHall(); FX.renderer.compile(HALL.back, HALL.cam); FX.renderer.compile(HALL.scene, HALL.cam); toCrawler(); FX.renderer.compile(C.scene, C.cam); }, 900);
-
-  requestAnimationFrame(frame);
+  // While the ember glows, the crawler and the gear are drawn once in the dark, so nothing stutters later in the film.
+  const warmUp = () => {
+    toCrawler(); aim(rig, 0); EDITION.update(0, 0, 0, 0, true, false); C.warp.visible = C.beam.visible = true; COG.st.show = 1; look.fade = 0;
+    try { FX.renderer.compile(C.scene, C.cam); FX.draw(C.scene, C.cam, null, 0, COG.over); } catch (e) { console.warn(e); }
+    COG.st.show = 0; C.warp.visible = C.beam.visible = false; toHall();
+  };
+  setTimeout(() => { warmUp(); requestAnimationFrame(frame); }, 60);
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
 // Direction: 1 the heart (three touches), 2 the film in which the crawler builds itself, 3 the tour, 4 the controls.
 (() => {
   const $ = id => document.getElementById(id), body = document.body, root = document.documentElement;
-  const sorry = e => { console.error(e); $('ember').remove(); $('msg').hidden = false; $('msg').textContent = 'The 3D view could not start in this browser. Try another browser or device.'; };
+  const sorry = e => { console.error(e); $('ember').remove(); body.classList.add('sorry'); $('msg').hidden = false; $('msg').textContent = 'The 3D view could not start in this browser. Try another browser or device.'; };
   try { FX; HEART; HALL; CRAWLER; COG; TITLE; } catch (e) { sorry(e); return; }
   const { T, look, shocks, clamp, lerp, ss } = FX, H = HEART, C = CRAWLER, TAU = Math.PI * 2, V = (x, y, z) => new T.Vector3(x, y, z), clock = () => performance.now() / 1000;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -205,7 +205,7 @@
   const startTour = again => { press('orbit', false); if (again) go(VIEWS[0][1], HOME, 1, VIEWS[0][2], 3); else { stand(); rest(); } mode = 'tour'; body.dataset.mode = 'tour'; $('menu').inert = true; tour = { t0: clock(), i: 0 }; cogTo = 0; slow = 1.5; SOUND.tour(); };
   const tourFrame = dt => { const t = clock() - tour.t0; while (tour && tour.i < TOUR.length && t >= TOUR[tour.i][0]) TOUR[tour.i++][1](); menuFrame(dt); };
   const endTour = () => { // hand over the controls
-    tour = null; mode = 'menu'; body.dataset.mode = 'menu'; $('menu').inert = false; cap(''); drift = 0; dims = 1; slow = 1.5; cogTo = 1; stiff = 3; tgt.copy(HOME); zoom = 1; read('Gauntlet Runner', SPECS); SOUND.panel(); $('turn').classList.add('on'); setTimeout(() => $('turn').classList.remove('on'), 6000);
+    tour = null; mode = 'menu'; body.dataset.mode = 'menu'; body.classList.add('been'); $('menu').inert = false; cap(''); drift = 0; dims = 1; slow = 1.5; cogTo = 1; stiff = 3; tgt.copy(HOME); zoom = 1; read('Gauntlet Runner', SPECS); SOUND.panel(); $('turn').classList.add('on'); setTimeout(() => $('turn').classList.remove('on'), 6000);
   };
   const replay = () => { if (mode !== 'menu') return; if (walk) setWalk(false); shut(false, true); setOpen(0); sel = -1; mark(); setPaper(false, true); startTour(true); };
   const skip = () => { // from any moment straight to the controls
@@ -316,10 +316,14 @@
     if (jump) jumpFrame(dt); else if (mode === 'heart') heartFrame(dt); else if (mode === 'film') filmFrame(dt); else if (mode === 'tour') tourFrame(dt); else menuFrame(dt);
     if (n++ === 1) body.classList.add('live'); };
   FX.onScale = () => { HALL.rescale(Hh); C.flash.material.uniforms.uPx.value = Hh * FX.scale * .5; };
-  toCrawler(); size(); stand(); rest(); endTour(); shut(false,true); C.tint(C.PAL.blue,1); Object.assign(look,LOOK.blue); SOUND.menu(false); $('turn').classList.remove('on'); let rs = 0; new ResizeObserver(() => { cancelAnimationFrame(rs); rs = requestAnimationFrame(size); }).observe(root); if (document.fonts) document.fonts.ready.then(size);
+  // The page always opens on the heart, and only the three touches lead on to the film, the tour and the controls.
+  toHall(); size(); mark(); let rs = 0; new ResizeObserver(() => { cancelAnimationFrame(rs); rs = requestAnimationFrame(size); }).observe(root); if (document.fonts) document.fonts.ready.then(size);
   HALL.onArc = () => { if (mode === 'heart') SOUND.play('zap', { gain: .22, pan: Math.random() - .5 }); };
-  // warm up the other scenes while the first one is on screen, so nothing stutters later
-  setTimeout(() => { if (mode !== 'menu') return; toHall(); FX.renderer.compile(HALL.back, HALL.cam); FX.renderer.compile(HALL.scene, HALL.cam); toCrawler(); FX.renderer.compile(C.scene, C.cam); }, 900);
-
-  requestAnimationFrame(frame);
+  // While the ember glows, the crawler and the gear are drawn once in the dark, so nothing stutters later in the film.
+  const warmUp = () => {
+    toCrawler(); aim(rig, 0); EDITION.update(0, 0, 0, 0, true, false); C.warp.visible = C.beam.visible = true; COG.st.show = 1; look.fade = 0;
+    try { FX.renderer.compile(C.scene, C.cam); FX.draw(C.scene, C.cam, null, 0, COG.over); } catch (e) { console.warn(e); }
+    COG.st.show = 0; C.warp.visible = C.beam.visible = false; toHall();
+  };
+  setTimeout(() => { warmUp(); requestAnimationFrame(frame); }, 60);
 })();

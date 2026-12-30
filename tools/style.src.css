@@ -59,7 +59,8 @@ canvas{pointer-events:none}
 #lamps i.on{background:radial-gradient(circle at 45% 40%,#fff,#7fd0ff 34%,#1f6fe6 75%) padding-box,var(--brass) border-box;box-shadow:0 0 16px #45aaff}
 body:not([data-mode=heart]) #wake{opacity:0}
 #quick{position:fixed;left:32px;bottom:28px;z-index:7;display:none}
-[data-mode=heart] #quick{display:block}
+.been[data-mode=heart] #quick{display:block}
+.sorry :is(#intro,#corner){display:none}
 
 /* ---------- 2. the film */
 #boot{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}

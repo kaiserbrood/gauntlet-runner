@@ -1,11 +1,11 @@
 # Gauntlet Runner
 
-Een interactieve 3D-pagina van de Gauntlet Runner, het lopende voertuig uit mijn D&D-campagne, met A.T.O.M. als hart. Je draait het schip rond, opent de romp met een messing tandwiel, bekijkt zes kamers en laat het lopen op muziek. Raak de blauwe bol drie keer aan en de machine bouwt zichzelf op in een korte film.
+Een interactieve 3D-pagina van de Gauntlet Runner, het lopende voertuig uit mijn D&D-campagne, met A.T.O.M. als hart. De pagina begint altijd bij dat hart: druk drie keer op de blauwe bol en de machine bouwt zichzelf op in een korte film. Na een rondleiding draai je het schip zelf rond, open je de romp met een messing tandwiel, bekijk je zes kamers en laat je het lopen op muziek.
 
 ## Openen
 
+- **Als website:** https://kaiserbrood.github.io/gauntlet-runner/
 - **Zonder internet:** download `offline/Gauntlet Runner - A.T.O.M. Neural Atlas.html` en dubbelklik erop.
-- **Als website:** zet GitHub Pages aan bij Settings, Pages, met branch `main` en map `/ (root)`.
 - **Met de losse bestanden:** draai `python3 -m http.server` in deze map en open `http://localhost:8000`. Dubbelklikken op `index.html` werkt ook, maar dan zonder geluid.
 
 ## Wat zit waar
@@ -26,7 +26,7 @@ Een interactieve 3D-pagina van de Gauntlet Runner, het lopende voertuig uit mijn
 
 ## Aanpassen
 
-De vormgeving staat in `tools/style.src.css`. Draai na een wijziging `python3 tools/build.py`. Dat maakt `style.css` en het bestand in `offline` opnieuw.
+De vormgeving staat in `tools/style.src.css`. Draai na een wijziging `python3 tools/build.py`. Dat maakt `style.css` en het bestand in `offline` opnieuw en geeft de bestanden in `index.html` een nieuw versienummer, zodat browsers meteen de nieuwe versie laden. Doe dat ook na een wijziging in een van de scripts.
 
 ## Werk van anderen
 

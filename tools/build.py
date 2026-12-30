@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Builds two things from the sources, with nothing but Python itself:
+"""Builds three things from the sources, with nothing but Python itself:
 1. style.css, from tools/style.src.css plus the drawn brass frame and rosette
-2. offline/Gauntlet Runner - A.T.O.M. Neural Atlas.html, the whole page in one file that opens without internet
+2. the version numbers in index.html (main.js?v=...), so a browser never mixes a new page with an old file it still remembers
+3. offline/Gauntlet Runner - A.T.O.M. Neural Atlas.html, the whole page in one file that opens without internet
 Run it from anywhere: python3 tools/build.py"""
-import base64, pathlib, re, urllib.parse
+import base64, hashlib, pathlib, re, urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
@@ -25,8 +26,12 @@ css = (ROOT / 'tools/style.src.css').read_text(encoding='utf-8')
 for k, v in (('@BLUE@', frame('#070b26')), ('@GREEN@', frame('#03181d')), ('@ROSE@', rose)): css = css.replace(k, v)
 (ROOT / 'style.css').write_text(css, encoding='utf-8')
 
-# ---------- 2. everything in one file
-page = (ROOT / 'index.html').read_text(encoding='utf-8')
+# ---------- 2. the version numbers: a file gets a new one when its content changes
+page = re.sub(r'((?:src|href)="[\w.-]+\.(?:js|css))\?v=\w+"', r'\1"', (ROOT / 'index.html').read_text(encoding='utf-8'))
+version = lambda name: hashlib.sha256((ROOT / name).read_bytes()).hexdigest()[:8]
+(ROOT / 'index.html').write_text(re.sub(r'((?:src|href)=")([\w.-]+\.(?:js|css))"', lambda m: f'{m.group(1)}{m.group(2)}?v={version(m.group(2))}"', page), encoding='utf-8')
+
+# ---------- 3. everything in one file
 def once(old, new):
     global page
     assert page.count(old) == 1, (page.count(old), old[:80]); page = page.replace(old, new)
