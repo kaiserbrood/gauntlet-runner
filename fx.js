@@ -103,11 +103,11 @@ const FX = (() => {
   const mBlur = screen(`varying vec2 vUv;uniform sampler2D t;uniform vec2 d;void main(){vec3 o=texture2D(t,vUv).rgb*.1964826;
      o+=(texture2D(t,vUv+d*1.411765).rgb+texture2D(t,vUv-d*1.411765).rgb)*.2969069;o+=(texture2D(t,vUv+d*3.294118).rgb+texture2D(t,vUv-d*3.294118).rgb)*.09447039;o+=(texture2D(t,vUv+d*5.176471).rgb+texture2D(t,vUv-d*5.176471).rgb)*.01038136;gl_FragColor=vec4(o,1.);}`, { t: TX(), d: V2() });
   // light shafts: smear the bright picture away from the orb, in two rounds of twelve
-  const mRay = screen(`varying vec2 vUv;uniform sampler2D t;uniform vec2 c;uniform float len,mask,asp;
-     void main(){vec2 d=(c-vUv)*len/12.;vec2 u=vUv;vec3 o=vec3(0.);float w=1.,W=0.;for(int i=0;i<12;i++){vec3 s=texture2D(t,clamp(u,.001,.999)).rgb;if(mask>.5){vec2 q=(u-c)*vec2(asp,1.);s*=smoothstep(.36,.1,length(q));}o+=s*w;W+=w;w*=.93;u+=d;}gl_FragColor=vec4(o/W,1.);}`, { t: TX(), c: V2(), len: F(.5), mask: F(0), asp: F(1) });
+  const mRay = screen(`varying vec2 vUv;uniform sampler2D t;uniform vec2 c;uniform float len,mask,asp,mr;
+     void main(){vec2 d=(c-vUv)*len/12.;vec2 u=vUv;vec3 o=vec3(0.);float w=1.,W=0.;for(int i=0;i<12;i++){vec3 s=texture2D(t,clamp(u,.001,.999)).rgb;if(mask>.5){vec2 q=(u-c)*vec2(asp,1.);s*=smoothstep(.36*mr,.1*mr,length(q));}o+=s*w;W+=w;w*=.93;u+=d;}gl_FragColor=vec4(o/W,1.);}`, { t: TX(), c: V2(), len: F(.5), mask: F(0), asp: F(1), mr: F(1) });
   const mCopy = screen('varying vec2 vUv;uniform sampler2D t,r;uniform float k;void main(){gl_FragColor=vec4(texture2D(t,vUv).rgb+texture2D(r,vUv).rgb*k,1.);}', { t: TX(), r: TX(), k: F(1) });
   const mOut = screen(`varying vec2 vUv;uniform sampler2D t,tB,tR,tS;uniform vec2 res;uniform vec4 shock[3];uniform vec2 c;uniform vec3 tint,flashC;
-     uniform float cine,bloom,rays,streak,ca,vig,grain,time,flash,zoom,expo,fade,scan,tunnel;
+     uniform float sat,cine,bloom,rays,streak,ca,vig,grain,time,flash,zoom,expo,fade,scan,tunnel;
      float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
      vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
      vec3 toS(vec3 x){return mix(x*12.92,1.055*pow(max(x,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,x));}
@@ -122,13 +122,13 @@ const FX = (() => {
       o+=texture2D(tB,u).rgb*bloom;
       if(rays>.001)o+=texture2D(tR,u).rgb*rays*tint;
       if(streak>.001){vec3 s=vec3(0.);for(int i=-9;i<=9;i++){float f=float(i);s+=texture2D(tS,u+vec2(f*.019,0.)).rgb*exp(-f*f*.030);}o+=s*streak*vec3(.25,.6,1.3)*.075;}
-      o*=expo;o+=flashC*flash*mix(1.,.06+R2*3.4,tunnel);
+      o=max(vec3(0.),mix(vec3(dot(o,vec3(.2126,.7152,.0722))),o,sat));o*=expo;o+=flashC*flash*mix(1.,.06+R2*3.4,tunnel);
       float m=max(o.r,max(o.g,o.b));vec3 f=mix(o,vec3(m),clamp((m-1.)*.075,0.,.5));f=toS(aces(f*.92));
       vec3 p=toS(clamp(o,0.,1.));vec3 q=mix(p,f,cine);
       q*=1.-vig*smoothstep(.16,.95,R2*1.9);
       q+=(h(gl_FragCoord.xy+floor(fract(time)*60.)*vec2(17.,43.))-.5)*grain;
       q*=1.-scan*.05*(.5+.5*sin(gl_FragCoord.y*2.2));
-      gl_FragColor=vec4(q*fade,1.);}`, { t: TX(), tB: TX(), tR: TX(), tS: TX(), res: V2(), c: V2(), shock: F([0, 1, 2].map(() => new T.Vector4(.5, .5, -9, 0))), tint: F(new T.Color(1, 1, 1)), flashC: F(new T.Color(.30, .72, 1.5)), cine: F(1), bloom: F(.1), rays: F(0), streak: F(0), ca: F(0), vig: F(0), grain: F(0), time: F(0), flash: F(0), zoom: F(0), expo: F(1), fade: F(1), scan: F(0), tunnel: F(0) });
+      gl_FragColor=vec4(q*fade,1.);}`, { t: TX(), tB: TX(), tR: TX(), tS: TX(), res: V2(), c: V2(), shock: F([0, 1, 2].map(() => new T.Vector4(.5, .5, -9, 0))), tint: F(new T.Color(1, 1, 1)), flashC: F(new T.Color(.30, .72, 1.5)), cine: F(1), bloom: F(.1), rays: F(0), streak: F(0), ca: F(0), vig: F(0), grain: F(0), time: F(0), flash: F(0), zoom: F(0), expo: F(1), fade: F(1), scan: F(0), tunnel: F(0), sat: F(1) });
 
   // ---------- targets, sized to the window and to what this device can keep up with
   let W = 1, H = 1, scale = 1, msaa = true, R = null;
@@ -147,28 +147,29 @@ const FX = (() => {
   const resize = (w, h) => { W = Math.max(1, w); H = Math.max(1, h); scale = Math.max(.45, best() * ease); alloc(); };
   // keep the picture smooth: when frames take too long, draw fewer pixels
   // The heart is heavy and may go far down; the blueprint is light, and thin lines need every pixel, so it keeps its own setting.
-  let acc = 0, n = 0, wait = 0, fine = false; const kept = [1, 1];
+  let acc = 0, n = 0, wait = 0, fine = false, good = 0, up = 0, tries = 2; const kept = [1, 1];
   const pace = (dt, lines = false) => {
     if (lines !== fine) { const e = ease, m = msaa; kept[+fine] = ease; fine = lines; ease = kept[+fine]; msaa = fine || ease >= .6; acc = n = 0; wait = .8; if (e !== ease || m !== msaa) { scale = Math.max(.45, best() * ease); alloc(); } return; }
     if (dt > .2 || document.hidden) return; if (wait > 0) { wait -= dt; return; }
-    acc += dt; if (++n < 45) return; const ms = acc / n * 1000, low = fine ? Math.min(1, 1 / best()) : .42; acc = n = 0;
-    if (ms > 25 && ease > low) { ease = Math.max(low, ease * (ms > 45 ? .66 : .82)); msaa = fine || ease >= .6; scale = Math.max(.45, best() * ease); alloc(); wait = .6; }
+    acc += dt; if (++n < 45) return; const ms = acc / n * 1000, low = fine ? Math.min(1, 1 / best()) : .5; acc = n = 0;
+    const set = v => { ease = v; msaa = fine || ease >= .5; scale = Math.max(.45, best() * ease); alloc(); wait = .6; good = 0; };
+    if (ms > 25 && FXO.shed && FXO.shed()) { wait = .8; good = 0; return; } // first let go of an extra, and only then of sharpness
+    if (ms > 25 && ease > low) { if (up) { up = 0; tries--; } set(Math.max(low, ease * (ms > 45 ? .66 : .82))); }
+    else if (ms < 18.5 && ease < 1 && tries > 0) { if (++good > 5) { up = 1; set(Math.min(1, ease * 1.16)); } } else good = 0; // there is room again: a little sharper, and if that was too much, back for good
   };
 
-  const look = { hall: .8, cine: 1, bloom: .1, rays: 0, streak: 0, ca: 0, vig: 0, grain: 0, flash: 0, zoom: 0, expo: 1, fade: 1, scan: 0, tunnel: 0, knee: 1, center: new T.Vector2(.5, .5), rayLen: .62 };
+  const look = { hall: .8, cine: 1, bloom: .1, rays: 0, streak: 0, ca: 0, vig: 0, grain: 0, flash: 0, zoom: 0, expo: 1, fade: 1, scan: 0, tunnel: 0, knee: 1, center: new T.Vector2(.5, .5), rayLen: .62, rayMask: 1, flashC: mOut.uniforms.flashC.value, tint: new T.Color(1, 1, 1), sat: 1 };
   const shocks = mOut.uniforms.shock.value;
 
-  // Draw one frame. backdrop (optional) is a second scene that is blurred like an out-of-focus background; over (optional) draws on top of everything.
-  const draw = (scene, cam, backdrop, time, over) => {
-    let bg = null;
-    if (backdrop) {
-      renderer.setRenderTarget(R.bg); renderer.render(backdrop, cam); bg = R.bg;
-      for (const k of [.9, 1.5, 2.1]) { mBlur.uniforms.t.value = bg.texture; mBlur.uniforms.d.value.set(k / R.bg.width, 0); pass(mBlur, R.bg2); mBlur.uniforms.t.value = R.bg2.texture; mBlur.uniforms.d.value.set(0, k / R.bg.height); pass(mBlur, R.bg); }
-      mRay.uniforms.c.value.copy(look.center); mRay.uniforms.asp.value = W / H; mRay.uniforms.mask.value = 0; // light falling through the big wheel
-      mRay.uniforms.t.value = R.bg.texture; mRay.uniforms.len.value = .78; pass(mRay, R.r1); mRay.uniforms.t.value = R.r1.texture; mRay.uniforms.len.value = .065; pass(mRay, R.r2);
-      mCopy.uniforms.t.value = R.bg.texture; mCopy.uniforms.r.value = R.r2.texture; mCopy.uniforms.k.value = look.hall; pass(mCopy, R.main); renderer.autoClear = false; renderer.clearDepth();
-    }
-    renderer.setRenderTarget(R.main); renderer.render(scene, cam); if (over) { renderer.autoClear = false; renderer.clearDepth(); over(renderer); } renderer.autoClear = true;
+  // Draw one frame. behind (optional) is { scene, cam, blur, pre, post }: a scene behind all others, out of focus as far as blur says (at half size);
+  // mid (optional) is { scene, cam }, sharp, between the two.
+  const draw = (scene, cam, behind, time, mid) => {
+    if (behind && behind.blur > .02) {
+      const b = Math.min(1, behind.blur); renderer.setRenderTarget(R.bg); if (behind.pre) behind.pre(R.bg.width, R.bg.height, .5); renderer.render(behind.scene, behind.cam); if (behind.post) behind.post(R.w, R.h);
+      for (const k of [.9, 1.5, 2.1]) { mBlur.uniforms.t.value = R.bg.texture; mBlur.uniforms.d.value.set(k * b / R.bg.width, 0); pass(mBlur, R.bg2); mBlur.uniforms.t.value = R.bg2.texture; mBlur.uniforms.d.value.set(0, k * b / R.bg.height); pass(mBlur, R.bg); }
+      mCopy.uniforms.t.value = R.bg.texture; mCopy.uniforms.r.value = R.bg.texture; mCopy.uniforms.k.value = 0; pass(mCopy, R.main); renderer.autoClear = false; renderer.clearDepth();
+    } else if (behind) { renderer.setRenderTarget(R.main); if (behind.pre) behind.pre(R.w, R.h, 1); renderer.render(behind.scene, behind.cam); if (behind.post) behind.post(R.w, R.h); renderer.autoClear = false; renderer.clearDepth(); }
+    renderer.setRenderTarget(R.main); if (mid) { renderer.render(mid.scene, mid.cam); renderer.autoClear = false; renderer.clearDepth(); } if (scene) renderer.render(scene, cam); renderer.autoClear = true;
     const U = mOut.uniforms;
     if (look.bloom > .001 || look.rays > .001) {
       let src = R.main; mDown.uniforms.knee.value = look.knee;
@@ -177,15 +178,15 @@ const FX = (() => {
       for (let i = LV - 2; i >= 0; i--) { mUp.uniforms.t.value = R.d[i].texture; mUp.uniforms.low.value = low.texture; mUp.uniforms.px.value.set(1 / low.width, 1 / low.height); mUp.uniforms.k.value = .92; pass(mUp, R.u[i]); low = R.u[i]; }
       if (look.rays > .001) {
         mRay.uniforms.c.value.copy(look.center); mRay.uniforms.asp.value = W / H;
-        mRay.uniforms.t.value = R.d[1].texture; mRay.uniforms.mask.value = 1; mRay.uniforms.len.value = look.rayLen; pass(mRay, R.r1);
+        mRay.uniforms.mr.value = look.rayMask; mRay.uniforms.t.value = R.d[1].texture; mRay.uniforms.mask.value = 1; mRay.uniforms.len.value = look.rayLen; pass(mRay, R.r1);
         mRay.uniforms.t.value = R.r1.texture; mRay.uniforms.mask.value = 0; mRay.uniforms.len.value = look.rayLen / 12; pass(mRay, R.r2);
       }
     }
     U.t.value = R.main.texture; U.tB.value = R.u[0].texture; U.tR.value = R.r2.texture; U.tS.value = R.u[3].texture;
     for (const k of ['cine', 'bloom', 'rays', 'streak', 'ca', 'vig', 'grain', 'flash', 'zoom', 'expo', 'fade', 'scan', 'tunnel']) U[k].value = look[k];
     U.c.value.copy(look.center); U.time.value = time % 97;
-    renderer.setRenderTarget(null); quad.material = mOut; renderer.render(qs, qc);
+    U.tint.value.copy(look.tint); U.sat.value = look.sat; renderer.setRenderTarget(null); quad.material = mOut; renderer.render(qs, qc);
   };
-  const FXO = { T, P2, renderer, N3, ENV, S, metal, lin, rng, clamp, lerp, ss, look, shocks, draw, resize, pace, get W() { return W; }, get H() { return H; }, get w() { return R.w; }, get h() { return R.h; }, get scale() { return scale; }, set quality(q) { ease = q; msaa = q > .6; }, onScale: null };
+  const FXO = { T, P2, renderer, N3, ENV, S, metal, lin, rng, clamp, lerp, ss, look, shocks, draw, resize, pace, get W() { return W; }, get H() { return H; }, get w() { return R.w; }, get h() { return R.h; }, get scale() { return scale; }, get ease() { return ease; }, set quality(q) { ease = q; msaa = q > .6; }, onScale: null, shed: null };
   return FXO;
 })();

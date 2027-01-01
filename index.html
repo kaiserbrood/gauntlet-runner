@@ -1,67 +1,57 @@
 <!DOCTYPE html>
-<html lang="en" data-paper="blue">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Gauntlet Runner - A.T.O.M. Neural Atlas</title>
+<title>Gauntlet Runner</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="style.css?v=9e5f65d5">
+<link rel="stylesheet" href="style.css?v=472059d2">
 </head>
-<body data-mode="heart">
+<body data-mode="load">
 <canvas id="gl" aria-hidden="true"></canvas>
-<div id="ember"></div>
+<div id="ember"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="100"/></svg></div>
 
 <section id="intro">
  <button id="heart" type="button" aria-label="Touch the core"></button>
- <div id="wake"><b>A.T.O.M.</b><p>Touch the core three times to awaken it</p><div id="lamps" aria-hidden="true"><i></i><i></i><i></i></div></div>
  <div id="plate">
-  <h1><span>AUGMENTED. TERRAIN.</span> <span>OSMOSIS. MECHANISM</span></h1>
+  <p id="long" aria-hidden="true"><span>AUGMENTED. TERRAIN.</span> <span>OSMOSIS. MECHANISM</span></p>
   <p id="loading">LOADING</p>
   <div id="slot"></div>
   <div id="pct0">0.0%</div>
  </div>
 </section>
 <canvas id="rain" aria-hidden="true"></canvas>
-
-<section id="boot">
- <ul id="log"></ul>
- <div id="say"><p id="line" aria-live="polite"></p><div id="meter"></div></div>
-</section>
-<div id="cap" aria-live="polite"><h2></h2><p></p></div>
-<button id="skip" class="key" type="button">Skip</button>
+<p id="cap" aria-live="polite"></p>
+<h1 id="name">Gauntlet Runner</h1>
+<button id="skip" class="quiet" type="button">Skip</button>
+<button id="back" class="quiet" type="button">Back</button>
 
 <main id="menu" inert>
-<header><span id="edition-name">A.T.O.M. Neural Atlas</span><h1 id="name">Gauntlet Runner</h1><div id="flight-status"><i></i><span id="status-label">Standby</span></div></header>
-<section id="stage" tabindex="0" aria-label="3D model of the crawler. Drag, or use the arrow keys, to turn it."><div id="tags"></div></section>
-<div id="cog" tabindex="0" role="slider" aria-label="Open the crawler" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-<div id="turn">Turn to open</div><div id="helptext">Drag to turn, scroll or pinch to zoom, right-drag to move</div>
-<section id="panel" aria-label="Controls">
- <div id="top">
-  <button id="core" type="button" aria-label="Awaken A.T.O.M." title="Awaken A.T.O.M."></button>
-  <div id="load">A.T.O.M. loading <b id="pct">0.0%</b></div>
-  <button id="again" type="button">Restart</button>
-  <span id="track" role="progressbar" aria-label="Augmented Terrain Osmosis Mechanism, loading" aria-valuemin="0" aria-valuemax="100"><i id="fill"></i></span>
- </div>
- <div id="read" aria-live="polite"></div>
- <div id="keys"></div>
- <div id="crewline"><label for="crew1">Pilot</label><input id="crew1" placeholder="Assign" maxlength="24"><label for="crew2">Lookout</label><input id="crew2" placeholder="Assign" maxlength="24"><span>4 berths, 2.0 t cargo</span></div>
-</section>
+ <div id="stage" tabindex="0" role="application" aria-label="The Gauntlet Runner in 3D. Drag or use the arrow keys to walk round it, scroll or pinch to come closer."></div>
+ <canvas id="dialc" aria-hidden="true"></canvas>
+ <div id="dial" tabindex="0" role="slider" aria-label="Rooms" aria-valuemin="0" aria-valuemax="6" aria-valuenow="0" aria-valuetext="Gauntlet Runner"></div>
+ <button id="p-proto" type="button" aria-label="Activate A.T.O.M. protocol"></button>
+ <button class="push" id="p-walk" type="button" aria-pressed="false"><span>Walk</span></button>
+ <button class="push" id="p-open" type="button" aria-pressed="false"><span>Open</span></button>
+ <button class="push" id="p-view" type="button" aria-pressed="false"><span>View</span></button>
+ <button class="push" id="p-heart" type="button"><span>Heart</span></button>
 </main>
-
 <div id="corner">
- <button id="sound" class="key" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
- <button id="full" class="key" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+ <button id="sound" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="wave" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+ <button id="full" type="button" aria-label="Full screen" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
-<button id="quick" class="key" type="button">Return to viewer</button><button id="showui" class="key" type="button">Show controls</button><div id="msg" hidden></div>
+<div id="msg" hidden></div>
 
 <script src="three.js?v=9274bbce"></script>
-<script src="fx.js?v=8300686a"></script>
-<script src="heart.js?v=769a99ef"></script>
-<script src="hall.js?v=13364b78"></script>
-<script src="crawler.js?v=569b7e33"></script>
-<script src="cog.js?v=512bae04"></script>
-<script src="title.js?v=49c0c839"></script>
-<script src="sound.js?v=bef9d818"></script>
-<script src="edition.js?v=ddaeafed"></script>
-<script src="main.js?v=ba96ffb9"></script>
+<script src="fx.js?v=24f8845d"></script>
+<script src="heart.js?v=b64eb1bd"></script>
+<script src="hall.js?v=9adc428a"></script>
+<script src="title.js?v=1242387c"></script>
+<script src="sound.js?v=39a7e445"></script>
+<script src="dial.js?v=e74e7003"></script>
+<script src="model.js?v=a66cb6cd"></script>
+<script src="holo.js?v=612c2c22"></script>
+<script src="field.js?v=2051383d"></script>
+<script src="plates.js?v=9e8a82ac"></script>
+<script src="main.js?v=6ee92860"></script>
 </body>
 </html>

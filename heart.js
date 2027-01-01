@@ -51,7 +51,7 @@ const HEART = (() => {
   const group = new T.Group();
 
   // ---------- the ball: glowing gas, drawn on the far half of the sphere so the atom can float in front of it
-  const eye = { value: V(0, 0, 9) }, touch = { value: new T.Vector4(0, 0, 1, 0) };
+  const hold = { value: 1 }, eye = { value: V(0, 0, 9) }, touch = { value: new T.Vector4(0, 0, 1, 0) };
   const gas = add(group, new T.SphereGeometry(1, 64, 40), new T.ShaderMaterial({ side: T.BackSide, uniforms: { ...S, uEye: eye },
     vertexShader: 'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader: P2 + `uniform highp sampler3D tN;uniform vec3 uEye;uniform float uT,uBeat,uWave,uPow;varying vec3 vP;
@@ -110,26 +110,29 @@ const HEART = (() => {
   })();
 
   // ---------- the glass: rim light, a soft reflection, and a thin circle around every jack
-  const glass = add(group, new T.SphereGeometry(1.004, 96, 64), raw({ uniforms: { uEye: eye, uSock: { value: dirs }, uTouch: touch }, defines: { NP },
+  const glass = add(group, new T.SphereGeometry(1.004, 96, 64), raw({ uniforms: { uEye: eye, uSock: { value: dirs }, uTouch: touch, uHold: hold }, defines: { NP },
     vertexShader: 'varying vec3 vP,vN,vM;void main(){vP=normalize(position);vN=normalize(normalMatrix*normal);vec4 m=modelViewMatrix*vec4(position,1.);vM=m.xyz;gl_Position=projectionMatrix*m;}',
-    fragmentShader: `uniform vec3 uSock[NP];uniform vec4 uTouch;uniform float uT,uBeat,uPow;varying vec3 vP,vN,vM;
+    fragmentShader: `uniform vec3 uSock[NP];uniform vec4 uTouch;uniform float uT,uBeat,uPow,uHold;varying vec3 vP,vN,vM;
      float ln(float d,float w){float f=fwidth(d);return 1.-smoothstep(w,w+f*1.6,abs(d));}
      void main(){vec3 N=normalize(vN),E=normalize(-vM),r=reflect(-E,N);float nv=clamp(dot(N,E),0.,1.),f=pow(1.-nv,3.4);
       vec3 c=vec3(.015,.24,1.15)*f*1.2*uPow+vec3(.2,.7,1.5)*pow(1.-nv,9.)*.8*uPow;
       float w2=smoothstep(.05,.0,abs(dot(r,normalize(vec3(.9,.05,-.42)))))*smoothstep(.55,.8,dot(r,normalize(vec3(.4,.1,.9))))*.14;
       c+=vec3(.6,.9,1.4)*w2*.6;
-      float g=0.;for(int i=0;i<NP;i++){float a=acos(clamp(dot(vP,uSock[i]),-1.,1.));g+=ln(a-.20,.0016)*.8;}
+      float g=0.;for(int i=0;i<NP;i++){float a=acos(clamp(dot(vP,uSock[i]),-1.,1.));g+=ln(a-.20,.0016)*.8;}g*=uHold;
       c+=vec3(.05,.42,1.45)*min(g,1.2)*(.10+f*.9+uBeat*.9)*uPow*.8;
       c+=vec3(.5,1.2,2.)*exp(-P2(acos(clamp(dot(vP,uTouch.xyz),-1.,1.))*9.))*uTouch.w*.55;
       gl_FragColor=vec4(c,1.);}` }), 5);
 
   // ---------- the jacks: a washer, a hex nut and a dark hole, with a little light leaking out
-  const socks = new T.Group(); group.add(socks); const q0 = new T.Quaternion(), jackAt = dirs.map(d => new T.Matrix4().compose(d.clone().multiplyScalar(1.0), q0.setFromUnitVectors(Z, d).clone(), V(1, 1, 1)));
+  const socks = new T.Group(); group.add(socks); let nut, glow; const q0 = new T.Quaternion(), jackAt = dirs.map(d => new T.Matrix4().compose(d.clone().multiplyScalar(1.0), q0.setFromUnitVectors(Z, d).clone(), V(1, 1, 1)));
   {
     const hex = new T.CylinderGeometry(.078, .082, .042, 6); hex.rotateX(Math.PI / 2); hex.translate(0, 0, .034);
-    const nut = inst(merge([[turn([[.045, .0], [.112, -.004], [.115, .008], [.108, .016], [.045, .016]], 32), null], [hex, null], [turn([[.024, .05], [.050, .05], [.050, .078], [.024, .078], [.024, .0]], 24), null]]), BRASS, NP), glow = inst(turn([[.052, .057], [.056, .057], [.056, .061], [.052, .061], [.052, .057]], 28), raw({ depthWrite: true, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uPow,uBeat;void main(){gl_FragColor=vec4(vec3(.12,.7,2.0)*uPow*(.5+uBeat*2.2),1.);}' }), NP);
+    nut = inst(merge([[turn([[.045, .0], [.112, -.004], [.115, .008], [.108, .016], [.045, .016]], 32), null], [hex, null], [turn([[.024, .05], [.050, .05], [.050, .078], [.024, .078], [.024, .0]], 24), null]]), BRASS, NP); glow = inst(turn([[.052, .057], [.056, .057], [.056, .061], [.052, .061], [.052, .057]], 28), raw({ depthWrite: true, vertexShader: 'void main(){gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uPow,uBeat;void main(){gl_FragColor=vec4(vec3(.12,.7,2.0)*uPow*(.5+uBeat*2.2),1.);}' }), NP);
     jackAt.forEach((m, i) => { nut.setMatrixAt(i, m); glow.setMatrixAt(i, m); }); socks.add(nut); socks.add(glow);
   }
+  // when the heart is set free, they are shot away one by one
+  const shot = Array(NP).fill(-1), sm = new T.Matrix4(), sq = new T.Quaternion(), sv = V(), sz = V(), sa = V(), shoot = k => { shot[k] = 0; }, seat = () => { shot.fill(-1); jackAt.forEach((m, i) => { nut.setMatrixAt(i, m); glow.setMatrixAt(i, m); }); nut.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true; },
+    fling = dt => { let any = false; for (let i = 0; i < NP; i++) { if (shot[i] < 0) continue; any = true; const s = shot[i] += dt, d = dirs[i]; sv.copy(d).multiplyScalar(1 + (1 - Math.exp(-s * 1.5)) * 6.2); sv.y -= s * s * 1.5; sq.setFromAxisAngle(sa.set(d.y, -d.x, .5).normalize(), s * (8 + i * 1.3)); q0.setFromUnitVectors(Z, d).premultiply(sq); sm.compose(sv, q0, sz.setScalar(s > 1.6 ? 0 : 1)); nut.setMatrixAt(i, sm); glow.setMatrixAt(i, sm); } if (any) nut.instanceMatrix.needsUpdate = glow.instanceMatrix.needsUpdate = true; };
 
   // ---------- the script
   // The script on the band. Every letter is a small atom: one curling pen stroke, with a nucleus and electrons for dots.
@@ -171,23 +174,24 @@ const HEART = (() => {
   const strap = (R0, R1, w, b = .009) => { const o = cap(R1, w - 2 * b), i = cap(R0, w, -1, 6), e = o[o.length - 1], f = o[0]; return merge([[turn(o, 200, true), null], [turn([e, [e[0] - b, w / 2], i[0]], 200), null], [turn([i[i.length - 1], [f[0] - b, -w / 2], f], 200), null], [turn(i, 120, true), null]]); };
   // a thin skin over a strap, with u along the band and v across it
   const skin = (R, w, seg = 200, m = 10) => { const P = [], U = [], I = []; for (let i = 0; i <= seg; i++) for (let j = 0; j <= m; j++) { const t = i / seg * TAU, z = (j / m - .5) * w, r = Math.sqrt(R * R - z * z); P.push(Math.cos(t) * r, Math.sin(t) * r, z); U.push(i / seg, j / m); if (i < seg && j < m) { const k = i * (m + 1) + j; I.push(k, k + m + 1, k + 1, k + 1, k + m + 1, k + m + 2); } } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); return g; };
-  const ENAMEL = metal({ color: '#0a1a4a', rough: .37, metalness: .4, grime: .16, patina: '#050b1e', mirror: .5, env: 1.5, cap: 1.5 });
+  const gone = { value: 0 }, BURN = 'float bn=clamp((texture(tN,vObj*.62).r*.55+texture(tN,vObj*1.9+.4).g*.45-.30)/.40,0.,1.);if(uGone>.001&&bn<uGone*1.02)discard;float be=uGone>.001?sst(uGone+.18,uGone,bn):0.;'; // 0: whole, 1: nothing left
+  const ENAMEL = metal({ color: '#0a1a4a', rough: .37, metalness: .4, grime: .16, patina: '#050b1e', mirror: .5, env: 1.5, cap: 1.5, key: 'burn', patch: s => { s.uniforms.uGone = gone; s.fragmentShader = 'uniform float uGone;\n' + s.fragmentShader.replace('#include <clipping_planes_fragment>', BURN).replace('k.b>0.?min(k.b,uCap):0.);}', 'k.b>0.?min(k.b,uCap):0.);gl_FragColor.rgb+=vec3(.35,1.5,3.6)*be;}'); } });
   const belt = { g: new T.Group(), n: PLANES[0].clone(), now: V(0, 1, 0), spin: .4, rate: .085, align: 0, loose: 0 }, cage = new T.Group(); group.add(belt.g, cage);
   add(belt.g, strap(1.010, RB, BW), ENAMEL);
   const charge = { value: 0 }, pulse = { value: 9 }, from = { value: 0 };
-  const runeMat = raw({ blending: T.NormalBlending, side: T.DoubleSide, uniforms: { t: { value: runeTex }, uLit: { value: 0 }, uCharge: charge, uRun: pulse, uFrom: from }, vertexShader: 'varying vec2 vU;varying float vF;void main(){vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vF=dot(normalize(normalMatrix*position),normalize(-m.xyz));gl_Position=projectionMatrix*m;}',
-    fragmentShader: `uniform sampler2D t;uniform float uPow,uBeat,uT,uPct,uLit,uCharge,uRun,uFrom;varying vec2 vU;varying float vF;void main(){float side=smoothstep(.06,.34,abs(vF));vec2 q=vec2(vU.x,clamp((vU.y-.5)*1.10+.5,0.,1.));vec2 a=texture2D(t,q).rg;float m=a.r,cell=m>.02?a.g/m:vU.x,halo=texture2D(t,q,3.8).r;
+  const runeMat = raw({ blending: T.NormalBlending, side: T.DoubleSide, uniforms: { t: { value: runeTex }, uLit: { value: 0 }, uCharge: charge, uRun: pulse, uFrom: from, uGone: gone }, vertexShader: 'varying vec3 vObj;varying vec2 vU;varying float vF;void main(){vObj=position;vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vF=dot(normalize(normalMatrix*position),normalize(-m.xyz));gl_Position=projectionMatrix*m;}',
+    fragmentShader: `uniform highp sampler3D tN;uniform float uGone;varying vec3 vObj;uniform sampler2D t;uniform float uPow,uBeat,uT,uPct,uLit,uCharge,uRun,uFrom;varying vec2 vU;varying float vF;void main(){${BURN}float side=smoothstep(.06,.34,abs(vF));vec2 q=vec2(vU.x,clamp((vU.y-.5)*1.10+.5,0.,1.));vec2 a=texture2D(t,q).rg;float m=a.r,cell=m>.02?a.g/m:vU.x,halo=texture2D(t,q,3.8).r;
      float ed=min(vU.y,1.-vU.y),rim=exp(-ed*34.)+smoothstep(.030,.0,abs(ed-.085))*.55;                                                                                   // light along both edges
      float d=abs(fract(vU.x-uFrom+.5)-.5)*2.,front=uRun*1.25,run=exp(-P2((d-front)*7.))*exp(-uRun*1.1)*3.2+exp(-uRun*3.5)*1.1;            // a wave that starts where the ball was touched
      float on=max(smoothstep(.02,-.02,abs(fract(cell-uFrom+.5)-.5)*2.-uCharge/3.),uLit),idle=.42+.22*pow(.5+.5*sin(cell*12.57-uT*.9),6.)+.30*step(cell,uPct);
      float k=mix(idle,1.05+.25*sin(uT*2.1+cell*40.),on)*(1.+uBeat*(.9+on*1.2))+run;
-     vec3 c=vec3(.42,1.12,2.1)*m*k*1.5+vec3(.01,.17,1.0)*halo*k*.9+vec3(.03,.34,1.35)*rim*(.45+k*.35);c+=vec3(.8,1.1,1.2)*m*max(k-1.6,0.)*.5;if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c*uPow*side,clamp(m*.95+halo*.45+rim*.5,0.,1.)*side);}` });
+     vec3 c=vec3(.42,1.12,2.1)*m*k*1.5+vec3(.01,.17,1.0)*halo*k*.9+vec3(.03,.34,1.35)*rim*(.45+k*.35);c+=vec3(.8,1.1,1.2)*m*max(k-1.6,0.)*.5;if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c*uPow*side+vec3(.35,1.5,3.6)*be*.6,clamp(m*.95+halo*.45+rim*.5,0.,1.)*side);}` });
   add(belt.g, skin(RB + .002, BW - .012), runeMat, 1); add(belt.g, skin(1.008, BW - .012), runeMat, 1);
   // the two narrow orbits, each with a groove of light for its electron
-  const grooveMat = raw({ blending: T.AdditiveBlending, vertexShader: 'varying vec2 vU;varying float vF;void main(){vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vF=dot(normalize(normalMatrix*position),normalize(-m.xyz));gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform float uPow,uBeat;varying vec2 vU;varying float vF;void main(){float e=max(min(vU.y,1.-vU.y),0.),y=abs(vU.y-.5);vec3 c=(vec3(.03,.34,1.35)*exp(-e*16.)*.8+vec3(.03,.38,1.4)*exp(-P2(y*15.))*.55)*uPow*(.7+uBeat*1.1)*smoothstep(.03,.3,vF);if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c,1.);}' });
+  const grooveMat = raw({ blending: T.AdditiveBlending, uniforms: { uGone: gone }, vertexShader: 'varying vec3 vObj;varying vec2 vU;varying float vF;void main(){vObj=position;vU=uv;vec4 m=modelViewMatrix*vec4(position,1.);vF=dot(normalize(normalMatrix*position),normalize(-m.xyz));gl_Position=projectionMatrix*m;}', fragmentShader: 'uniform highp sampler3D tN;uniform float uGone;varying vec3 vObj;uniform float uPow,uBeat;varying vec2 vU;varying float vF;void main(){' + BURN + 'float e=max(min(vU.y,1.-vU.y),0.),y=abs(vU.y-.5);vec3 c=(vec3(.03,.34,1.35)*exp(-e*16.)*.8+vec3(.03,.38,1.4)*exp(-P2(y*15.))*.55)*uPow*(.7+uBeat*1.1)*smoothstep(.03,.3,vF);if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c,1.);}' });
   PLANES.slice(1).forEach((n, i) => { const g = new T.Group(); g.quaternion.setFromUnitVectors(Z, n); add(g, strap(1.010, 1.036 + i * .005, .088, .007), ENAMEL); add(g, skin(1.038 + i * .005, .080, 200, 4), grooveMat, 1); cage.add(g); });
   // the far side of the bands, seen through the glowing gas
-  const farMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...S, uEye: eye, uW: { value: 1 } }, vertexShader: 'varying vec2 vU;varying vec3 vP;uniform vec3 uEye;varying float f;void main(){vU=uv;vP=(modelMatrix*vec4(position,1.)).xyz;vec4 m=modelViewMatrix*vec4(position,1.),o=modelViewMatrix*vec4(0.,0.,0.,1.);f=dot(normalize(m.xyz-o.xyz),normalize(-m.xyz));gl_Position=projectionMatrix*m;}', fragmentShader: P2 + 'uniform float uPow;varying vec2 vU;varying float f;void main(){if(!(f<-.02))discard;float e=max(min(vU.y,1.-vU.y),0.);vec3 c=mix(vec3(.002,.012,.075),vec3(.02,.20,.95)*uPow,exp(-e*18.)*.55);if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c,smoothstep(0.,.10,e)*.52*smoothstep(-.02,-.25,f));}' });
+  const farMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...S, uEye: eye, uW: { value: 1 }, uGone: gone }, vertexShader: 'varying vec3 vObj;varying vec2 vU;varying vec3 vP;uniform vec3 uEye;varying float f;void main(){vObj=position;vU=uv;vP=(modelMatrix*vec4(position,1.)).xyz;vec4 m=modelViewMatrix*vec4(position,1.),o=modelViewMatrix*vec4(0.,0.,0.,1.);f=dot(normalize(m.xyz-o.xyz),normalize(-m.xyz));gl_Position=projectionMatrix*m;}', fragmentShader: P2 + 'uniform highp sampler3D tN;uniform float uGone;varying vec3 vObj;uniform float uPow;varying vec2 vU;varying float f;void main(){if(!(f<-.02))discard;' + BURN + 'float e=max(min(vU.y,1.-vU.y),0.);vec3 c=mix(vec3(.002,.012,.075),vec3(.02,.20,.95)*uPow,exp(-e*18.)*.55);if(!(c.r<1e3&&c.g<1e3&&c.b<1e3))discard;gl_FragColor=vec4(c,smoothstep(0.,.10,e)*.52*smoothstep(-.02,-.25,f));}' });
   add(belt.g, skin(.985, BW), farMat, 1); cage.children.forEach(g => add(g, skin(.985, .088, 200, 2), farMat, 1));
   // where on the band is this point (0..1)? The wave of light starts there.
   const beltAt = p => { const v = belt.g.worldToLocal(p.clone()); return (Math.atan2(v.y, v.x) / TAU + 1) % 1; };
@@ -200,18 +204,18 @@ const HEART = (() => {
 
   // ---------- motion of the heart itself, shared by the hall and the crawler
   const lamp = new T.PointLight(0x4fb8ff, 2.0, 16, 2); group.add(lamp); lamp.color.copy(new T.Color(.16, .56, 1.5));
-  const q = new T.Quaternion(), qz = new T.Quaternion(), v1 = V(), v2 = V(), inv = new T.Matrix4();
+  const AX1 = V(.30, .92, .25).normalize(), AX2 = V(.86, .18, -.48).normalize(), q = new T.Quaternion(), qz = new T.Quaternion(), v1 = V(), v2 = V(), inv = new T.Matrix4();
   const beats = []; // moments of heart strokes: {t, k}
-  const st = { t: 0, power: 1, spin: 1, thread: 1, orbit: 1 };
+  const st = { t: 0, power: 1, spin: 1, thread: 1, orbit: 1, free: 0, wide: 0, gyro: 0 }; // free: how much of bolts and bands is gone; wide, gyro: how far the bands stand off, and how far they have tumbled
   const beat = (k = 1) => { beats.push({ t: st.t, k }, { t: st.t + .235, k: k * .55 }); if (beats.length > 12) beats.splice(0, 2); };
   const update = dt => {
     st.t += dt; const t = st.t; let e = 0, w = 9;
     for (const b of beats) { const s = t - b.t; if (s < 0 || s > 2.5) continue; e += b.k * Math.min(1, s / .035) * Math.exp(-s * 6.2); if (b.k > .5 * .56 && s < 1.6) w = Math.min(w, s * 1.9 + .15); }
     S.uBeat.value = e; S.uWave.value = w; S.uT.value = t; S.uPow.value = st.power;
-    const sc = 1 + e * .04; gas.scale.setScalar(sc); glass.scale.setScalar(sc); threads.scale.setScalar(sc); socks.scale.setScalar(sc); cage.scale.setScalar(sc); belt.loose += ((Math.min(charge.value, 2) * .022 + ss(0, .55, belt.align) * .27) - belt.loose) * (1 - Math.exp(-dt * 9)); belt.g.scale.setScalar(sc * (1 + belt.loose));
+    const sc = 1 + e * .04; gas.scale.setScalar(sc); glass.scale.setScalar(sc); threads.scale.setScalar(sc); socks.scale.setScalar(sc); cage.scale.setScalar(sc); belt.loose += ((Math.min(charge.value, 2) * .022 + ss(0, .55, belt.align) * .27) - belt.loose) * (1 - Math.exp(-dt * 9)); belt.g.scale.setScalar(sc * (1 + belt.loose + st.wide));
     core.scale.setScalar(1 + e * .32); core.rotation.set(t * .21, t * .34, t * .13);
-    orbits.forEach((o, i) => { o.a += dt * o.v * st.orbit * (1 + e * 1.4); eA.value.setComponent(i, o.a); eS.value.setComponent(i, Math.sign(o.v)); electrons[i].position.copy(o.c).addScaledVector(o.u, Math.cos(o.a) * o.r).addScaledVector(o.w, Math.sin(o.a) * o.r); }); eL.value = 1 + clamp((st.orbit - 2) / 8);
-    { const p = .025 * (1 - belt.align); v1.copy(belt.n); v1.x += Math.sin(t * .33) * p; v1.z += Math.cos(t * .27) * p; v1.normalize(); if (belt.align > 0) v1.lerp(Z, belt.align).normalize(); belt.now.copy(v1); belt.spin += dt * belt.rate * st.spin * (1 + e * 1.6); q.setFromUnitVectors(Z, v1); qz.setFromAxisAngle(Z, belt.spin); belt.g.quaternion.copy(q).multiply(qz); }
+    orbits.forEach((o, i) => { o.a += dt * o.v * st.orbit * (1 + e * 1.4); eA.value.setComponent(i, o.a); eS.value.setComponent(i, Math.sign(o.v)); electrons[i].position.copy(o.c).addScaledVector(o.u, Math.cos(o.a) * o.r).addScaledVector(o.w, Math.sin(o.a) * o.r); }); { const w = hold.value = 1 - Math.max(st.free, clamp(st.gyro * .8)), on = st.free < .999; eL.value = (1 + clamp((st.orbit - 2) / 8)) * w; electrons.forEach(m => { m.visible = w > .01; m.scale.setScalar(w); }); gone.value = st.free; belt.g.visible = cage.visible = socks.visible = on; if (on) fling(dt); cage.scale.setScalar(sc * (1 + st.wide * .8)); cage.quaternion.setFromAxisAngle(AX1, -st.gyro * .9); }
+    { const p = .025 * (1 - belt.align); v1.copy(belt.n); v1.x += Math.sin(t * .33) * p; v1.z += Math.cos(t * .27) * p; v1.normalize(); if (belt.align > 0) v1.lerp(Z, belt.align).normalize(); belt.now.copy(v1); belt.spin += dt * belt.rate * st.spin * (1 + e * 1.6); q.setFromUnitVectors(Z, v1); qz.setFromAxisAngle(Z, belt.spin); belt.g.quaternion.copy(q).multiply(qz); if (st.gyro) belt.g.quaternion.premultiply(qz.setFromAxisAngle(AX2, st.gyro)); }
     pulse.value += dt; circles.forEach(c => { c.t += dt; const k = c.t / c.dur; c.m.visible = k > 0 && k < 1; if (c.m.visible) { c.k.value = k; c.m.scale.setScalar(lerp(1.08, c.size, 1 - (1 - k) ** 2.2)); q.setFromUnitVectors(Z, belt.now); c.m.quaternion.copy(q); } });
     threads.material.uniforms.uAmp.value = st.thread;
     lamp.intensity = 2.0 * st.power * (1 + e * .6);
@@ -219,5 +223,5 @@ const HEART = (() => {
   // call right before drawing: tells the shaders where the ball is as seen by this camera
   const look = cam => { group.updateMatrixWorld(); const s = group.getWorldScale(v2).x; v1.setFromMatrixPosition(group.matrixWorld); S.uOrbR.value = s; S.uOrbV.value.copy(v1).applyMatrix4(cam.matrixWorldInverse); inv.copy(group.matrixWorld).invert(); eye.value.setFromMatrixPosition(cam.matrixWorld).applyMatrix4(inv); return v1.project(cam); };
 
-  return { group, dirs, belt, runeMat, glass, touch, st, beat, ring, update, look, charge, pulse, from, beltAt, RB, V, TAU, turn, band, hoop, gear, windows, merge, at, inst, add, raw, BRASS, BRONZE, STEEL, IRON, lamp, beats };
+  return { group, shoot, seat, dirs, belt, runeMat, glass, touch, st, beat, ring, update, look, charge, pulse, from, beltAt, RB, V, TAU, turn, band, hoop, gear, windows, merge, at, inst, add, raw, BRASS, BRONZE, STEEL, IRON, lamp, beats };
 })();

@@ -1,33 +1,40 @@
 # Gauntlet Runner
 
-Een interactieve 3D-pagina van de Gauntlet Runner, het lopende voertuig uit mijn D&D-campagne, met A.T.O.M. als hart. De pagina begint altijd bij dat hart: druk drie keer op de blauwe bol en de machine bouwt zichzelf op in een korte film. Na een rondleiding draai je het schip zelf rond, open je de romp met een messing tandwiel, bekijk je zes kamers en laat je het lopen op muziek.
+Een interactieve 3D-blauwdruk van de Gauntlet Runner, het lopende voertuig uit mijn D&D-campagne. De pagina begint bij het hart: druk drie keer op de blauwe bol en de tekening bouwt zichzelf op, plaat voor plaat. Daarna loopt ze op muziek en is ze van jou.
 
 ## Openen
 
 - **Als website:** https://kaiserbrood.github.io/gauntlet-runner/
-- **Zonder internet:** download `offline/Gauntlet Runner - A.T.O.M. Neural Atlas.html` en dubbelklik erop.
+- **Zonder internet:** download `offline/Gauntlet Runner.html` en dubbelklik erop.
 - **Met de losse bestanden:** draai `python3 -m http.server` in deze map en open `http://localhost:8000`. Dubbelklikken op `index.html` werkt ook, maar dan zonder geluid.
+
+## Bediening
+
+- **Dial:** draai aan de ring of tik op een naam om een kamer te bekijken.
+- **Schip:** slepen om eromheen te lopen, scrollen of knijpen om dichterbij te komen.
+- **Walk, Open, View en Heart:** laten lopen, uit elkaar halen, als plattegrond bekijken en terug naar het begin.
 
 ## Wat zit waar
 
 | Bestand | Wat het doet |
 | --- | --- |
 | `index.html`, `style.css` | De pagina en de vormgeving |
-| `main.js` | Het verloop: startscherm, film, rondleiding, bediening |
-| `heart.js` | De bol, de runenband en de elektronen |
-| `hall.js` | De kabels, de laadbalk en de ruimte achter de bol |
-| `crawler.js` | Het schip en de kamers |
-| `edition.js` | De lucht, de vloer en de banen om het schip |
-| `cog.js` | Het messing tandwiel |
-| `title.js` | De letters met de vallende cijfers |
+| `main.js` | Het verloop: hart, film, bediening |
+| `heart.js`, `hall.js` | De bol, de kabels en de laadbalk |
+| `title.js` | De stroom letters en cijfers |
+| `model.js` | Het schip: alle platen, lijnen en klinknagels |
+| `holo.js` | De tekenmachine die er een blauwdruk van licht van maakt |
+| `plates.js` | Hoe de platen in elkaar klikken en weer uit elkaar gaan |
+| `field.js` | De vloer, de lucht, het zoeklicht en de maten |
+| `dial.js` | De draaischijf en de knoppen |
 | `sound.js` en de mp3's | Muziek en geluidseffecten |
 | `fx.js` | Gloed, belichting en kleur van het beeld |
 | `three.js` | De 3D-bibliotheek three.js, versie r128 |
 
 ## Aanpassen
 
-De vormgeving staat in `tools/style.src.css`. Draai na een wijziging `python3 tools/build.py`. Dat maakt `style.css` en het bestand in `offline` opnieuw en geeft de bestanden in `index.html` een nieuw versienummer, zodat browsers meteen de nieuwe versie laden. Doe dat ook na een wijziging in een van de scripts.
+Draai na elke wijziging `python3 tools/build.py`. Dat maakt het bestand in `offline` opnieuw en geeft de bestanden in `index.html` een nieuw versienummer, zodat browsers meteen de nieuwe versie laden.
 
 ## Werk van anderen
 
-three.js valt onder de MIT-licentie. De lettertypen Cinzel, Cinzel Decorative en Alegreya Sans vallen onder de SIL Open Font License 1.1. De teksten staan in `licenses`.
+three.js valt onder de MIT-licentie. De lettertypen Besley en Encode Sans Expanded vallen onder de SIL Open Font License 1.1. De teksten staan in `licenses`.
